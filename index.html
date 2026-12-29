@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Vezna trading app</title>
+<meta name="claude:search" content="A working prototype of a stock trading app with practice money. A person registers, enters a home address, declares where their funds come from, reviews it, then buys and sells invented shares and funds with market and limit orders. Deep navy with sky blue and pink. Also a brokerage app, investing app, KYC onboarding flow, paper trading simulator.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@300;400;500;600;700&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0a2540;--deep:#061a2e;--lift:#12355a;--line:#2a4d74;--ink:#fff;--dim:#b3cbe2;--sky:#8fd3ff;--pink:#ff7fa3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Hanken Grotesk",system-ui,sans-serif;overflow-x:clip;font-variant-numeric:tabular-nums}
+h1,h2,p{margin:0}h1{font-weight:300;font-size:clamp(34px,7vw,50px);line-height:1.05;letter-spacing:-.02em}h2{font-size:20px;font-weight:600}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;min-height:44px;border:0;background:none;border-radius:10px}
+:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+[hidden]{display:none!important}
+.dim{color:var(--dim)}.up{color:var(--sky)}.down{color:var(--pink)}
+.main{background:var(--sky);color:var(--deep);font-weight:700;padding:12px 22px;min-height:50px}
+.sell{background:var(--pink)}
+.ghost{border:1px solid var(--line);padding:10px 18px}
+.link{color:var(--sky);text-decoration:underline;text-underline-offset:3px;padding:0}
+.note{background:var(--deep);color:var(--dim);font-size:14px;padding:8px 16px;text-align:center}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<p class="note"></p>
+<style>
+.join{max-width:1080px;margin:auto;padding:clamp(24px,5vw,56px) 20px 64px;display:grid;gap:32px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}
+.steps{list-style:none;margin:28px 0 0;padding:0;display:flex;gap:8px}
+.steps li{flex:1;border-top:4px solid var(--line);padding-top:8px;font-size:14px;color:var(--dim)}
+.steps .on{border-color:var(--sky);color:var(--ink);font-weight:600}.steps .done{border-color:var(--sky)}
+form{display:grid;gap:18px}
+.two{display:grid;gap:18px}
+label.f{display:grid;gap:6px;font-weight:500}
+.f input,.f select,.box{width:100%;min-height:50px;font-size:16px;padding:10px 14px;background:var(--deep);border:1px solid var(--line);border-radius:10px}
+.bad input,.bad select{border-color:var(--pink)}
+.err{color:var(--pink);font-size:14px;font-weight:500}.err:empty{display:none}
+fieldset{border:0;margin:0;padding:0;display:grid;gap:8px}legend{font-weight:500;margin-bottom:8px;padding:0}
+.pick{display:flex;gap:12px;align-items:center;min-height:48px;padding:8px 14px;border:1px solid var(--line);border-radius:10px;background:var(--deep)}
+.pick:has(:checked){border-color:var(--sky);background:var(--lift)}
+.pick input,.agree input{width:20px;height:20px;accent-color:var(--sky);flex:none;margin:0}
+.agree{display:flex;gap:12px;align-items:flex-start}
+.acts{display:flex;gap:12px;flex-wrap:wrap}.acts .main{flex:1}
+dl{margin:0}dl div{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}dt{color:var(--dim)}dd{margin:0;overflow-wrap:anywhere}
+.flag{background:var(--deep);border:1px solid var(--pink);border-radius:12px;padding:16px}.flag.ok{border-color:var(--sky)}.flag ul{margin:6px 0 0;padding-left:20px}
+@media(min-width:620px){.two{grid-template-columns:repeat(2,minmax(0,1fr))}.picks{grid-template-columns:repeat(2,minmax(0,1fr))}.picks legend{grid-column:1/-1}}
+@media(min-width:900px){.join{grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:72px}}
+/* app */
+.shell{max-width:1160px;margin:auto;padding:16px 20px 110px}
+.top{display:flex;justify-content:space-between;align-items:center;padding:8px 0 24px}
+.big{font-size:clamp(46px,12vw,84px);font-weight:300;line-height:1;letter-spacing:-.03em}
+.strip{display:flex;height:64px;gap:3px;margin:24px 0 10px}
+.strip button{min-height:0;border-radius:4px;color:var(--deep);font-weight:700;font-size:14px;overflow:hidden;padding:0 4px}
+.nums{display:flex;flex-wrap:wrap;gap:12px 36px;margin-bottom:32px}.nums b{display:block;font-size:20px;font-weight:600}
+.cols{display:grid;gap:32px}@media(min-width:860px){.cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:56px}}
+.row{display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:12px;align-items:center;width:100%;text-align:left;padding:12px 0;border-bottom:1px solid var(--line);border-radius:0}
+.row:hover{background:var(--lift)}.row>span:last-child{text-align:right}.row b,.row small{display:block}.row b{font-weight:600}.row small{font-size:14px;color:var(--dim)}.row small.up{color:var(--sky)}.row small.down{color:var(--pink)}
+.logo{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;color:var(--deep);font-weight:700;font-size:14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0}.chips button{border:1px solid var(--line);padding:6px 16px}.chips [aria-pressed=true]{background:var(--ink);color:var(--deep);border-color:var(--ink);font-weight:600}
+nav{position:fixed;inset:auto 0 0;background:var(--deep);border-top:1px solid var(--line);display:flex;justify-content:center;padding:6px 8px calc(6px + env(safe-area-inset-bottom,0px))}
+nav button{flex:1;max-width:160px;color:var(--dim);font-size:14px;font-weight:600;display:grid;justify-items:center;gap:2px;padding:4px}nav button svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}nav [aria-current]{color:var(--sky)}
+#chart{display:block;width:100%;height:clamp(220px,36vh,340px);touch-action:pan-y}
+.trade{background:var(--deep);border-radius:16px;padding:20px;display:grid;gap:16px;align-content:start}
+.seg{display:grid;grid-template-columns:1fr 1fr;background:var(--bg);border-radius:10px;padding:4px}.seg [aria-pressed=true]{background:var(--sky);color:var(--deep);font-weight:700}.seg .s[aria-pressed=true]{background:var(--pink)}
+.kv{display:flex;justify-content:space-between;gap:12px}
+.empty{padding:20px 0;color:var(--dim)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--deep);font-weight:600;padding:12px 20px;border-radius:10px;width:max-content;max-width:calc(100vw - 32px);z-index:5}
+</style>
+<main id="app"></main>
+<div id="toast" role="status" hidden></div>
+<script>
+{
+const $=i=>document.getElementById(i),app=$('app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const eur=n=>new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(n);
+const pct=n=>(n<0?'−':'+')+Math.abs(n).toFixed(2)+'%';
+const signed=n=>(n<0?'−':'+')+eur(Math.abs(n));
+const cls=n=>n<0?'down':'up';
+const sh=n=>+n.toFixed(4)+(+n.toFixed(4)===1?' share':' shares');
+
+/* ---------- market (invented) ---------- */
+const M=[
+['NRDA','Norda Wind','Stocks',84.2,.021,'#8fd3ff','Builds and runs offshore wind farms.'],
+['HLXR','Helixor Bio','Stocks',212.6,.028,'#ff9db8','Makes laboratory enzymes for food and medicine.'],
+['KVRN','Kavarn Coffee','Stocks',31.45,.016,'#e8c9a0','Roasts coffee and runs cafés in 14 countries.'],
+['OPTL','Optalis Chips','Stocks',418.9,.027,'#b9c4ff','Designs low-power chips for cars and sensors.'],
+['RILA','Rila Rail','Stocks',56.1,.013,'#9fe8dc','Operates freight trains across the Balkans.'],
+['MRSK','Morskaya Foods','Stocks',18.72,.015,'#ffd48f','Sells frozen fish and ready meals.'],
+['TLLO','Tallow Games','Stocks',97.35,.03,'#d7b5ff','Publishes mobile and console games.'],
+['BRZN','Brezna Bank','Stocks',42.88,.014,'#c5d9ec','Retail and small-business bank.'],
+['EU50','Euro Fifty Fund','Funds',128.4,.008,'#ffffff','Tracks fifty large European companies.'],
+['WRLD','Whole World Fund','Funds',104.75,.007,'#8fe0ff','Tracks 1,600 companies in 23 countries.'],
+['GRNB','Green Bond Fund','Funds',51.2,.003,'#b8efc5','Holds bonds that finance clean energy.'],
+['GLDT','Vault Gold Fund','Funds',188.3,.009,'#ffe08a','Follows the price of physical gold.']
+].map(([t,n,k,p,v,c,d],i)=>{
+  let s=i*7919+17;const r=()=>{s=(s*16807)%2147483647;return s/2147483647-.5};
+  const back=(p,n,v)=>{const a=[p];for(let j=1;j<n;j++)a.unshift(a[0]/(1+r()*2*v+v*.04));return a};
+  const day=back(p,79,v/7),year=back(day[0],250,v);
+  return{t,n,k,v,c,d,p,day,year,prev:year[249]};
+});
+const by=t=>M.find(m=>m.t===t),chg=m=>(m.p/m.prev-1)*100;
+
+/* ---------- state ---------- */
+const fresh=()=>({cash:10000,pos:{},orders:[],watch:['NRDA','EU50']});
+let S={v:'join',f:{src:[]},tab:'home',sel:null,range:'1D',q:'',kind:'All',side:'buy',type:'market'},A=fresh();
+try{const x=JSON.parse(localStorage.getItem('vezna-account'));if(x&&x.pos)A=x}catch{}
+const save=()=>{try{localStorage.setItem('vezna-account',JSON.stringify(A))}catch{}};
+const held=()=>Object.entries(A.pos).map(([t,p])=>({m:by(t),...p,val:p.q*by(t).p}));
+const pend=()=>A.orders.filter(o=>o.st==='Waiting');
+const freeCash=()=>A.cash-pend().filter(o=>o.side==='buy').reduce((a,o)=>a+o.q*o.lim,0);
+const freeQ=t=>(A.pos[t]?.q||0)-pend().filter(o=>o.side==='sell'&&o.t===t).reduce((a,o)=>a+o.q,0);
+const total=()=>A.cash+held().reduce((a,h)=>a+h.val,0);
+let tt;const toast=s=>{$('toast').textContent=s;$('toast').hidden=false;clearTimeout(tt);tt=setTimeout(()=>$('toast').hidden=true,3500)};
+
+/* ---------- sign-up ---------- */
+const STEPS=[['join','Register'],['address','Address'],['funds','Funds'],['review','Review']];
+const C=['Austria','Belgium','Bulgaria','Croatia','Cyprus','Czechia','Denmark','Estonia','Finland','France','Germany','Greece','Hungary','Iceland','Ireland','Italy','Latvia','Liechtenstein','Lithuania','Luxembourg','Malta','Netherlands','Norway','Poland','Portugal','Romania','Slovakia','Slovenia','Spain','Sweden'];
+const SRC=['Salary','Business income','Savings','Pension or benefits','Sale of property','Investments','Inheritance or gift','Crypto','Something else'];
+const EXPLAIN=['Sale of property','Inheritance or gift','Crypto','Something else'];
+const INC=['Under €15,000','€15,000 to €40,000','€40,000 to €100,000','Over €100,000'],DEP=['Under €2,000','€2,000 to €15,000','€15,000 to €50,000','Over €50,000'];
+const logo='<div class="brand"><svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 5v23M10 28h14M5 12l24-4" stroke="#fff" stroke-width="2.4" stroke-linecap="round" fill="none"/><path d="M1 19h9a4.500 4.500 0 0 1-9 0z" transform="translate(0 -1)" fill="#8fd3ff"/><path d="M24 15h9a4.500 4.500 0 0 1-9 0z" fill="#ff7fa3"/></svg>Vezna</div>';
+const inp=(k,l,x='')=>`<label class="f">${l}<input id="f-${k}" data-k="${k}" value="${esc(S.f[k])}" ${x}><span class="err" id="e-${k}"></span></label>`;
+const sel=(k,l,o)=>`<label class="f">${l}<select id="f-${k}" data-k="${k}"><option value="">Choose one</option>${o.map(c=>`<option${S.f[k]===c?' selected':''}>${c}</option>`).join('')}</select><span class="err" id="e-${k}"></span></label>`;
+const HEAD={join:['Open your account','Registering takes about three minutes. You need to be 18 or over.'],address:['Where do you live?','Use your permanent home address, not a PO box or an office. It must match your proof of address.'],funds:['Where does your money come from?','Brokers must ask this to prevent money laundering. Your answers won\'t affect the prices you get.'],review:['Check your details','Go back and change anything that isn\'t right.']};
+function flags(){const f=S.f,r=[],ex=f.src.filter(s=>EXPLAIN.includes(s));
+  if(f.pep==='Yes')r.push('Holds, or is close to someone in, a prominent public role');
+  if(ex.length)r.push('Needs a document for: '+ex.join(', ').toLowerCase());
+  if(DEP.indexOf(f.dep)>=2&&INC.indexOf(f.inc)<DEP.indexOf(f.dep))r.push('Planned deposits look high for the stated income');
+  if(f.tax&&f.tax!==f.country)r.push('Pays tax in a different country from the home address');
+  return r}
+function form(){const f=S.f;
+ if(S.v==='join')return inp('name','Full legal name','autocomplete="name"')+inp('email','Email','type="email" autocomplete="email"')+'<div class="two">'+inp('dob','Date of birth','type="date" autocomplete="bday"')+`<label class="f">Password<input id="f-password" type="password" autocomplete="new-password"><span class="err" id="e-password"></span></label></div>
+ <label class="agree"><input type="checkbox" id="f-terms" data-c="terms" ${f.terms?'checked':''}><span>I understand that investments can fall as well as rise and I may get back less than I put in.<span class="err" id="e-terms" style="display:block"></span></span></label>
+ <div class="acts"><button class="main">Register</button></div><p><button type="button" class="link" data-a="preview">Skip sign-up and preview the app</button></p>`;
+ if(S.v==='address')return sel('country','Country',C)+inp('street','Street and number','autocomplete="address-line1"')+inp('flat','Flat, floor or entrance (optional)','autocomplete="address-line2"')+'<div class="two">'+inp('city','Town or city','autocomplete="address-level2"')+inp('zip','Postcode','autocomplete="postal-code"')+'</div>'+sel('tax','Where do you pay tax?',C)+nav2('Continue');
+ if(S.v==='funds')return `<fieldset class="picks"><legend>What will you fund this account with? Pick all that apply.</legend>${SRC.map((s,i)=>`<label class="pick"><input type="checkbox" id="f-src${i}" data-s="${s}" ${f.src.includes(s)?'checked':''}>${s}</label>`).join('')}</fieldset><span class="err" id="e-src"></span>
+ <div id="more" ${f.src.some(s=>EXPLAIN.includes(s))?'':'hidden'}>${inp('detail','Tell us more, for example what was sold and when')}</div>
+ ${sel('job','Employment',['Employed','Self-employed','Business owner','Student','Retired','Not working'])}<div class="two">${sel('inc','Yearly income before tax',INC)}${sel('dep','Planned deposits this year',DEP)}</div>
+ <fieldset><legend>Do you, a relative or a close associate hold a prominent public role, such as a minister, judge or senior officer?</legend><div class="two">${['No','Yes'].map(x=>`<label class="pick"><input type="radio" name="pep" id="f-pep${x}" data-p="${x}" ${f.pep===x?'checked':''}>${x}</label>`).join('')}</div></fieldset><span class="err" id="e-pep"></span>${nav2('Continue')}`;
+ const fl=flags(),rows=[['Name',f.name],['Email',f.email],['Date of birth',f.dob],['Address',[f.street,f.flat,f.zip+' '+f.city,f.country].filter(Boolean).join(', ')],['Tax country',f.tax],['Source of funds',f.src.join(', ')+(f.detail&&f.src.some(s=>EXPLAIN.includes(s))?': '+f.detail:'')],['Employment',f.job],['Yearly income',f.inc],['Planned deposits',f.dep],['Public role',f.pep]];
+ return `<dl>${rows.map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><div class="flag ${fl.length?'':'ok'}"><b>${fl.length?'Your compliance team would review this application':'No answers flagged for manual review'}</b>${fl.length?`<ul>${fl.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="dim">ID, address and sanctions checks would still run before real money is accepted.</p>'}</div>
+ <label class="agree"><input type="checkbox" id="f-true" data-c="truth" ${f.truth?'checked':''}><span>These details are true and I'll update them if they change.<span class="err" id="e-truth" style="display:block"></span></span></label>${nav2('Open practice account')}`}
+const nav2=t=>`<div class="acts"><button type="button" class="ghost" data-a="back">Back</button><button class="main">${t}</button></div>`;
+function signup(){const i=STEPS.findIndex(s=>s[0]===S.v),[h,p]=HEAD[S.v];
+ app.innerHTML=`<div class="join"><div>${logo}<ol class="steps">${STEPS.map((s,j)=>`<li class="${j===i?'on':j<i?'done':''}" ${j===i?'aria-current="step"':''}>${s[1]}</li>`).join('')}</ol><h1 style="margin:32px 0 12px">${h}</h1><p class="dim">${p}</p>${i?'<p style="margin-top:16px"><button class="link" data-a="sample">Fill this step with sample answers</button></p>':''}</div><form id="form" novalidate>${form()}</form></div>`}
+function check(){const f=S.f,e={},need=(k,m)=>{if(!String(f[k]||'').trim())e[k]=m};
+ if(S.v==='join'){need('name','Enter your full name');if(!/^\S+@\S+\.\S+$/.test(f.email||''))e.email='Enter a valid email address';
+  const d=f.dob&&new Date(f.dob+'T00:00'),a=new Date();a.setFullYear(a.getFullYear()-18);if(!d||isNaN(d)||d.getFullYear()<1900)e.dob='Enter your date of birth';else if(d>a)e.dob='You must be 18 or over to register';
+  if($('f-password').value.length<10)e.password='Use at least 10 characters';if(!f.terms)e.terms='Tick this to continue'}
+ if(S.v==='address'){need('country','Choose your country');need('street','Enter your street and number');if(/p\.?\s*o\.?\s*box/i.test(f.street||''))e.street='Use a home address, not a PO box';need('city','Enter your town or city');need('zip','Enter your postcode');if(f.country==='Bulgaria'&&f.zip&&!/^\d{4}$/.test(f.zip.trim()))e.zip='Bulgarian postcodes have 4 digits';need('tax','Choose where you pay tax')}
+ if(S.v==='funds'){if(!f.src.length)e.src='Pick at least one source';if(f.src.some(s=>EXPLAIN.includes(s)))need('detail','Add a short explanation');need('job','Choose one');need('inc','Choose one');need('dep','Choose one');need('pep','Choose yes or no')}
+ if(S.v==='review'&&!f.truth)e.truth='Confirm this to continue';
+ document.querySelectorAll('.err').forEach(x=>{const k=x.id.slice(2);x.textContent=e[k]||'';x.closest('.f')?.classList.toggle('bad',!!e[k]);const n=$('f-'+k);if(n)n.setAttribute('aria-describedby',x.id)});
+ const k=Object.keys(e)[0];if(k)($('f-'+k)||$('e-'+k)).scrollIntoView({block:'center'}),$('f-'+k)?.focus();return !k}
+const go=v=>{S.v=v;render();scrollTo(0,0)};
+
+/* ---------- app screens ---------- */
+const ic={home:'<path d="M4 19V9M10 19V5M16 19v-7M22 19H2"/>',market:'<circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/>',orders:'<path d="M5 6h14M5 12h14M5 18h9"/>',account:'<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 15-5 16 0"/>'};
+const NAV=[['home','Portfolio'],['market','Markets'],['orders','Orders'],['account','Account']];
+const badge=m=>`<span class="logo" style="background:${m.c}">${m.t.slice(0,2)}</span>`;
+const row=(m,sub,r)=>`<button class="row" data-open="${m.t}">${badge(m)}<span><b>${m.n}</b><small>${sub||m.t}</small></span>${r||`<span><b data-px="${m.t}">${eur(m.p)}</b><small class="${cls(chg(m))}" data-ch="${m.t}">${pct(chg(m))}</small></span>`}</button>`;
+function home(){const h=held().sort((a,b)=>b.val-a.val),T=total(),pl=h.reduce((a,x)=>a+x.val-x.q*x.avg,0),dy=h.reduce((a,x)=>a+x.q*(x.m.p-x.m.prev),0),mv=[...M].sort((a,b)=>Math.abs(chg(b))-Math.abs(chg(a))).slice(0,5);
+ return `<h2 class="dim" style="font-weight:500">Practice account value</h2><p class="big">${eur(T)}</p>
+ <div class="strip">${h.map(x=>`<button data-open="${x.m.t}" title="${x.m.n}" aria-label="${x.m.n}, ${(x.val/T*100).toFixed(0)}% of account" style="flex:${x.val} 1 0;background:${x.m.c}">${x.val/T>.13?x.m.t:''}</button>`).join('')}<span style="flex:${Math.max(A.cash,.01)} 1 0;background:var(--lift);border-radius:4px;display:grid;place-items:center;overflow:hidden;font-size:14px;font-weight:600">${A.cash/T>.13?'Cash':''}</span></div>
+ <div class="nums"><div class="dim">Available cash<b style="color:var(--ink)">${eur(freeCash())}</b></div><div class="dim">Open profit or loss<b class="${cls(pl)}">${signed(pl)}</b></div><div class="dim">Holdings today<b class="${cls(dy)}">${signed(dy)}</b></div></div>
+ <div class="cols"><section><h2>Your holdings</h2>${h.map(x=>row(x.m,sh(x.q),`<span><b>${eur(x.val)}</b><small class="${cls(x.m.p-x.avg)}">${pct((x.m.p/x.avg-1)*100)}</small></span>`)).join('')||'<p class="empty">Nothing yet. Pick a company or fund to place your first practice order.</p><button class="main" data-tab="market">Browse markets</button>'}</section>
+ <section><h2>Biggest moves today</h2>${mv.map(m=>row(m)).join('')}</section></div>`}
+const list=()=>{const q=S.q.toLowerCase(),l=M.filter(m=>(S.kind==='All'||m.k===S.kind||(S.kind==='Watchlist'&&A.watch.includes(m.t)))&&(m.n+m.t).toLowerCase().includes(q));return l.map(m=>row(m)).join('')||'<p class="empty">No matches. Try another name or filter.</p>'};
+const market=()=>`<h1>Markets</h1><input class="box" id="q" type="search" placeholder="Search name or ticker" aria-label="Search markets" value="${esc(S.q)}" style="margin-top:20px"><div class="chips">${['All','Stocks','Funds','Watchlist'].map(k=>`<button data-kind="${k}" aria-pressed="${S.kind===k}">${k}</button>`).join('')}</div><div id="list">${list()}</div>`;
+const orders=()=>`<h1 style="margin-bottom:20px">Orders</h1>${[...A.orders].reverse().map(o=>`<div class="row" style="cursor:default">${badge(by(o.t))}<span><b>${o.side==='buy'?'Buy':'Sell'} ${by(o.t).n}</b><small>${sh(o.q)} at ${eur(o.px||o.lim)}, ${esc(o.when)}</small></span><span><b>${eur(o.q*(o.px||o.lim))}</b>${o.st==='Waiting'?`<button class="link" data-cancel="${o.id}">Cancel</button>`:`<small>${o.st}</small>`}</span></div>`).join('')||'<p class="empty">Filled, waiting and cancelled orders will show here.</p>'}`;
+const account=()=>{const f=S.f;return `<h1 style="margin-bottom:20px">Account</h1><div class="cols"><section><h2>Your details</h2>${f.name?`<dl>${[['Name',f.name],['Email',f.email],['Address',[f.street,f.flat,f.zip,f.city,f.country].filter(Boolean).join(', ')],['Source of funds',f.src.join(', ')]].map(([a,b])=>`<div><dt>${a}</dt><dd>${esc(b)}</dd></div>`).join('')}</dl><p style="margin-top:16px"><button class="ghost" data-a="edit">Edit address and funds</button></p>`:'<p class="empty">You skipped sign-up.</p><button class="main" data-a="restart">Go through sign-up</button>'}</section><section><h2>Practice money</h2><p class="empty">Top up as often as you like. No bank or card is connected.</p><div class="acts"><button class="main" data-a="top">Add €1,000</button><button class="ghost" data-a="reset">Start again with €10,000</button></div><p style="margin-top:24px"><button class="link" data-a="out">Log out</button></p></section></div>`};
+function detail(){const m=by(S.sel),p=A.pos[m.t],w=A.watch.includes(m.t);
+ return `<p><button class="ghost" data-a="close">Back</button></p><div class="cols" style="margin-top:20px"><section><div class="kv"><div style="display:flex;gap:12px;align-items:center">${badge(m)}<div><h2>${m.n}</h2><span class="dim">${m.t}, ${m.k==='Funds'?'fund':'share'}</span></div></div><button class="ghost" data-a="watch" aria-pressed="${w}">${w?'Watching':'Watch'}</button></div>
+ <p class="big" style="font-size:52px;margin-top:20px" id="px">${eur(m.p)}</p><p id="ch"></p><svg id="chart" role="img" aria-label="Price chart"></svg>
+ <div class="chips">${['1D','1M','6M','1Y'].map(r=>`<button data-range="${r}" aria-pressed="${S.range===r}">${r}</button>`).join('')}</div><p class="dim">${m.d}</p>${p?`<dl style="margin-top:16px"><div><dt>You own</dt><dd>${sh(p.q)}</dd></div><div><dt>Average price</dt><dd>${eur(p.avg)}</dd></div></dl>`:''}</section>
+ <form class="trade" id="trade" novalidate><div class="seg"><button type="button" data-side="buy" aria-pressed="${S.side==='buy'}">Buy</button><button type="button" class="s" data-side="sell" aria-pressed="${S.side==='sell'}">Sell</button></div>
+ <label class="f">Order type<select id="otype"><option value="market"${S.type==='market'?' selected':''}>Market: at the current price</option><option value="limit"${S.type==='limit'?' selected':''}>Limit: only at my price or better</option></select></label>
+ ${S.type==='limit'?`<label class="f">Limit price in €<input id="lim" inputmode="decimal" value="${m.p.toFixed(2)}"></label>`:''}
+ <label class="f">Amount in €<input id="amt" inputmode="decimal" placeholder="100.00" autocomplete="off"></label><div class="chips" style="margin:0">${[25,50,100].map(x=>`<button type="button" data-part="${x}">${x===100?'Max':x+'%'}</button>`).join('')}</div>
+ <div class="kv"><span class="dim">You ${S.side}, about</span><b id="est">0 shares</b></div><div class="kv"><span class="dim">Available</span><b id="avail"></b></div><span class="err" id="terr" role="alert"></span><button class="main ${S.side==='sell'?'sell':''}">${S.side==='buy'?'Buy':'Sell'} ${m.t}</button></form></div>`}
+const num=i=>parseFloat(($(i)?.value||'').replace(',','.'))||0;
+const price=()=>S.type==='limit'?num('lim'):by(S.sel).p;
+const maxAmt=()=>S.side==='buy'?freeCash():freeQ(S.sel)*price();
+function est(){if(!$('amt'))return;$('est').textContent=price()>0?sh(num('amt')/price()):'0 shares';$('avail').textContent=S.side==='buy'?eur(freeCash()):sh(freeQ(S.sel))}
+const data=m=>S.range==='1D'?m.day:[...m.year.slice(-({'1M':21,'6M':125,'1Y':250})[S.range]),m.p];
+function draw(at){const s=$('chart');if(!s)return;const m=by(S.sel),d=data(m),W=s.clientWidth,H=s.clientHeight,base=S.range==='1D'?m.prev:d[0],lo=Math.min(...d,base),hi=Math.max(...d,base),x=i=>i/(d.length-1)*(W-8)+4,y=v=>H-26-(v-lo)/((hi-lo)||1)*(H-52),i=at==null?d.length-1:Math.max(0,Math.min(d.length-1,Math.round((at-4)/(W-8)*(d.length-1)))),up=d.at(-1)>=base,c=up?'var(--sky)':'var(--pink)',ln=d.map((v,j)=>(j?'L':'M')+x(j).toFixed(1)+' '+y(v).toFixed(1)).join('');
+ s.innerHTML=`<path d="${ln}L${x(d.length-1)} ${H}L4 ${H}Z" fill="${c}" opacity=".14"/><path d="M0 ${y(base)}H${W}" stroke="var(--dim)" stroke-dasharray="2 6"/><path d="${ln}" fill="none" stroke="${c}" stroke-width="2.500" stroke-linejoin="round"/>${at==null?'':`<path d="M${x(i)} 0V${H}" stroke="#fff"/>`}<circle cx="${x(i)}" cy="${y(d[i])}" r="5" fill="#fff"/><g font-size="13" fill="var(--dim)"><text x="4" y="14">High ${eur(hi)}</text><text x="4" y="${H-6}">Low ${eur(lo)}</text></g>`;
+ const g=d[i]-base;$('px').textContent=eur(d[i]);$('ch').className=cls(g);$('ch').textContent=`${signed(g)} (${pct(g/base*100)}) ${S.range==='1D'?'today':'over '+({'1M':'1 month','6M':'6 months','1Y':'1 year'})[S.range]}`}
+const ro=new ResizeObserver(()=>draw());
+function render(){
+ if(S.v!=='app')return signup();
+ const T={home,market,orders,account};
+ app.innerHTML=`<div class="shell"><header class="top">${logo}<span class="dim">Practice</span></header>${S.sel?detail():T[S.tab]()}</div><nav aria-label="Main">${NAV.map(([k,l])=>`<button data-tab="${k}" ${S.tab===k?'aria-current="page"':''}><svg viewBox="0 0 24 24" aria-hidden="true">${ic[k]}</svg>${l}</button>`).join('')}</nav>`;
+ ro.disconnect();if(S.sel){ro.observe($('chart'));draw();est()}}
+
+/* ---------- orders ---------- */
+const now=()=>new Date().toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+function fill(o,px){const p=A.pos[o.t]||{q:0,avg:0};
+ if(o.side==='buy'){p.avg=(p.q*p.avg+o.q*px)/(p.q+o.q);p.q+=o.q;A.cash=Math.max(0,A.cash-o.q*px)}else{p.q-=o.q;A.cash+=o.q*px}
+ if(p.q<1e-6)delete A.pos[o.t];else A.pos[o.t]=p;o.st='Filled';o.px=px}
+function place(){const m=by(S.sel),px=price(),a=num('amt'),err=s=>$('terr').textContent=s;
+ if(!(px>0))return err('Enter a limit price above €0');if(a<1)return err('Enter an amount of at least €1');
+ let q=a/px;if(S.side==='buy'&&a>freeCash()+.005)return err('You have '+eur(freeCash())+' available');
+ if(S.side==='sell'){const fq=freeQ(m.t);if(!(fq>1e-6))return err('You don\'t have any '+m.t+' available to sell');if(q*px>fq*px+.01)return err('You can sell up to '+eur(fq*px));if(Math.abs(q-fq)*px<.02)q=fq}
+ else if(a>freeCash())q=freeCash()/px;
+ const o={id:Date.now(),t:m.t,side:S.side,q,lim:px,st:'Waiting',when:now()};A.orders.push(o);
+ const hit=S.type==='market'||(o.side==='buy'?m.p<=px:m.p>=px);if(hit)fill(o,m.p);save();
+ S.sel=null;S.tab=hit?'home':'orders';render();scrollTo(0,0);toast(hit?`${o.side==='buy'?'Bought':'Sold'} ${sh(q)} of ${m.n}`:`Limit order placed for ${m.n}`)}
+setInterval(()=>{let f=0;for(const m of M){m.p=Math.max(.5,m.p*(1+(Math.random()-.5)*m.v*.06));m.day[m.day.length-1]=m.p}
+ for(const o of pend()){const p=by(o.t).p;if(o.side==='buy'?p<=o.lim:p>=o.lim){fill(o,p);f=1;toast(`Limit order filled: ${by(o.t).n}`)}}
+ if(f)save();if(S.v!=='app')return;
+ if(S.sel){if(!drag){draw()}est()}else if(S.tab==='home'||(f&&S.tab==='orders')){const id=document.activeElement?.dataset?.open;render();if(id)document.querySelector(`[data-open="${id}"]`)?.focus({preventScroll:true})}
+ else{document.querySelectorAll('[data-px]').forEach(e=>e.textContent=eur(by(e.dataset.px).p));document.querySelectorAll('[data-ch]').forEach(e=>{const c=chg(by(e.dataset.ch));e.textContent=pct(c);e.className=cls(c)})}},3000);
+
+/* ---------- events ---------- */
+let drag=false;
+const SAMPLE={address:{country:'Bulgaria',street:'12 Example Street',flat:'Floor 3',city:'Sofia',zip:'1000',tax:'Bulgaria'},funds:{src:['Salary','Savings'],job:'Employed',inc:INC[1],dep:DEP[1],pep:'No'},review:{truth:true}};
+const ACT={back(){go(STEPS[STEPS.findIndex(s=>s[0]===S.v)-1][0])},sample(){Object.assign(S.f,structuredClone(SAMPLE[S.v]));render()},
+ preview(){if(!Object.keys(A.pos).length&&!A.orders.length){A.pos={EU50:{q:18,avg:124.1},NRDA:{q:15,avg:79.6},OPTL:{q:3,avg:431},KVRN:{q:26,avg:30.2}};A.cash=3180}S.tab='home';go('app');toast('Showing a sample portfolio')},
+ close(){S.sel=null;render()},watch(){A.watch=A.watch.includes(S.sel)?A.watch.filter(t=>t!==S.sel):[...A.watch,S.sel];save();render()},
+ top(){A.cash+=1000;save();toast('€1,000 of practice money added')},reset(){A=fresh();save();toast('Practice account reset')},
+ edit(){go('address')},restart(){A=fresh();save();go('join')},out(){S.f={src:[]};S.tab='home';go('join')}};
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
+ if(d.a)ACT[d.a]();else if(d.open){S.sel=d.open;S.side='buy';S.type='market';S.range='1D';render();scrollTo(0,0)}
+ else if(d.tab){S.tab=d.tab;S.sel=null;render();scrollTo(0,0)}else if(d.kind){S.kind=d.kind;render()}
+ else if(d.range){S.range=d.range;document.querySelectorAll('[data-range]').forEach(x=>x.setAttribute('aria-pressed',x===b));draw()}
+ else if(d.side){S.side=d.side;render()}else if(d.part){$('amt').value=(Math.floor(Math.max(0,maxAmt())*d.part)/100).toFixed(2);est()}
+ else if(d.cancel){const o=A.orders.find(o=>o.id==d.cancel);if(o?.st==='Waiting')o.st='Cancelled';save();render()}});
+app.addEventListener('input',e=>{const t=e.target,d=t.dataset;if(d.k)S.f[d.k]=t.value;else if(d.c)S.f[d.c]=t.checked;else if(d.p)S.f.pep=d.p;
+ else if(d.s){S.f.src=SRC.filter((s,i)=>$('f-src'+i).checked);$('more').hidden=!S.f.src.some(s=>EXPLAIN.includes(s))}
+ else if(t.id==='q'){S.q=t.value;$('list').innerHTML=list()}else if(t.id==='amt'||t.id==='lim'){$('terr').textContent='';est()}});
+app.addEventListener('change',e=>{if(e.target.id==='otype'){S.type=e.target.value;const a=$('amt').value;render();$('amt').value=a;est()}});
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='trade')return place();if(!check())return;const i=STEPS.findIndex(s=>s[0]===S.v);if(i<3)go(STEPS[i+1][0]);else{S.tab='home';go('app');toast('Your practice account is open')}});
+app.addEventListener('pointermove',e=>{const c=e.target.closest('#chart');if(c){drag=true;draw(e.clientX-c.getBoundingClientRect().left)}else if(drag){drag=false;draw()}});
+app.addEventListener('pointerleave',()=>{if(drag){drag=false;draw()}});
+for(const n of['pointerup','pointercancel'])addEventListener(n,()=>{if(drag){drag=false;draw()}});
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+const start=d=>{if(d?.v)S={...S,...d};render()};
+hot?.ready?hot.ready(start):start(hot?.data);
+}
+</script>
+</body>
+</html>
